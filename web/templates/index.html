@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Sports Assistant — Cricket Performance Analysis</title>
+  <meta name="description" content="Advanced AI-powered cricket performance analysis using computer vision and biomechanics. Analyze batting shots and bowling deliveries in real time." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+
+<!-- ── Particle Canvas ── -->
+<canvas id="particles-canvas"></canvas>
+
+<!-- ── Navigation Breadcrumb ── -->
+<nav id="breadcrumb-nav" class="breadcrumb-nav" style="display:none">
+  <button id="back-btn" class="back-btn" onclick="goBack()">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <path d="M19 12H5M12 19l-7-7 7-7"/>
+    </svg>
+    Back
+  </button>
+  <div id="breadcrumb-trail" class="breadcrumb-trail"></div>
+  <div class="brand-tag">🏏 AI SPORTS ASSISTANT</div>
+</nav>
+
+<!-- ════════════════════════════════════
+     PAGE 1 — WELCOME / LANDING
+════════════════════════════════════ -->
+<section id="page-welcome" class="page active">
+  <div class="welcome-hero">
+
+    <div class="welcome-logo-wrap">
+      <div class="logo-pulse-ring ring-3"></div>
+      <div class="logo-pulse-ring ring-2"></div>
+      <div class="logo-pulse-ring ring-1"></div>
+      <div class="logo-circle">
+        <span class="logo-emoji">🏏</span>
+      </div>
+    </div>
+
+    <div class="welcome-text">
+      <p class="welcome-eyebrow">POWERED BY COMPUTER VISION &amp; AI</p>
+      <h1 class="welcome-title">
+        <span class="title-ai">AI</span>
+        <span class="title-sports">SPORTS</span>
+        <br/>
+        <span class="title-assistant">ASSISTANT</span>
+      </h1>
+      <p class="welcome-subtitle">
+        Advanced biomechanical analysis for cricket.<br/>
+        Real-time pose estimation &amp; ball tracking.
+      </p>
+
+      <button class="btn-cta" onclick="showPage('page-sports')">
+        <span>LET'S GET STARTED</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+      </button>
+
+      <div class="welcome-stats">
+        <div class="stat-item">
+          <span class="stat-num">11</span>
+          <span class="stat-label">Shot Types</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <span class="stat-num">4</span>
+          <span class="stat-label">Score Dimensions</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <span class="stat-num">AI</span>
+          <span class="stat-label">Powered</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PAGE 2 — SPORT SELECTION
+════════════════════════════════════ -->
+<section id="page-sports" class="page">
+  <div class="page-content">
+    <div class="page-header">
+      <h2 class="page-title">SELECT YOUR SPORT</h2>
+      <p class="page-subtitle">Choose a sport to begin your AI-powered analysis session</p>
+    </div>
+
+    <div class="sports-grid">
+
+      <!-- Cricket (Active) -->
+      <div class="sport-card sport-active" onclick="selectSport('cricket')" id="sport-cricket">
+        <div class="card-glow-border"></div>
+        <div class="sport-icon-wrap">
+          <span class="sport-icon">🏏</span>
+        </div>
+        <h3 class="sport-name">Cricket</h3>
+        <p class="sport-desc">Batting &amp; bowling analysis</p>
+        <div class="sport-badge badge-available">AVAILABLE</div>
+      </div>
+
+      <!-- Football -->
+      <div class="sport-card sport-soon" onclick="selectSport('football')" id="sport-football">
+        <div class="soon-overlay">
+          <span class="soon-text">COMING SOON</span>
+        </div>
+        <div class="sport-icon-wrap">
+          <span class="sport-icon">⚽</span>
+        </div>
+        <h3 class="sport-name">Football</h3>
+        <p class="sport-desc">Shot &amp; sprint analysis</p>
+        <div class="sport-badge badge-soon">COMING SOON</div>
+      </div>
+
+      <!-- Basketball -->
+      <!-- <div class="sport-card sport-soon" onclick="selectSport('basketball')" id="sport-basketball">
+        <div class="soon-overlay">
+          <span class="soon-text">COMING SOON</span>
+        </div>
+        <div class="sport-icon-wrap">
+          <span class="sport-icon">🏀</span>
+        </div>
+        <h3 class="sport-name">Basketball</h3>
+        <p class="sport-desc">Shooting form analysis</p>
+        <div class="sport-badge badge-soon">COMING SOON</div>
+      </div> -->
+
+      <!-- Tennis -->
+      <div class="sport-card sport-soon" onclick="selectSport('badminton')" id="badminton">
+        <div class="soon-overlay">
+          <span class="soon-text">COMING SOON</span>
+        </div>
+        <div class="sport-icon-wrap">
+          <span class="sport-icon">🏸</span>
+        </div>
+        <h3 class="sport-name">Badminton</h3>
+        <p class="sport-desc">Stroke technique analysis</p>
+        <div class="sport-badge badge-soon">COMING SOON</div>
+      </div>
+
+      <!-- Baseball -->
+      <!-- <div class="sport-card sport-soon" onclick="selectSport('baseball')" id="sport-baseball">
+        <div class="soon-overlay">
+          <span class="soon-text">COMING SOON</span>
+        </div>
+        <div class="sport-icon-wrap">
+          <span class="sport-icon">⚾</span>
+        </div>
+        <h3 class="sport-name">Baseball</h3>
+        <p class="sport-desc">Pitching &amp; swing analysis</p>
+        <div class="sport-badge badge-soon">COMING SOON</div>
+      </div> -->
+
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PAGE 3 — MODE SELECTION
+════════════════════════════════════ -->
+<section id="page-mode" class="page">
+  <div class="page-content">
+    <div class="page-header">
+      <h2 class="page-title">SELECT MODE</h2>
+      <p class="page-subtitle">How would you like to use the AI Sports Assistant?</p>
+    </div>
+
+    <div class="mode-grid">
+
+      <div class="mode-card mode-active" onclick="selectMode('training')" id="mode-training">
+        <div class="card-glow-border"></div>
+        <div class="mode-icon-wrap">
+          <div class="mode-icon-bg green">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+            </svg>
+          </div>
+        </div>
+        <h3 class="mode-name">Training Mode</h3>
+        <p class="mode-desc">Analyse your batting shots or bowling action with detailed biomechanical feedback and scoring.</p>
+        <ul class="mode-features">
+          <li>✦ Pose estimation &amp; joint analysis</li>
+          <li>✦ 4-dimensional scoring system</li>
+          <li>✦ Webcam or video upload</li>
+          <li>✦ Ball trajectory tracking</li>
+        </ul>
+        <div class="mode-cta">Start Training →</div>
+      </div>
+
+      <div class="mode-card mode-soon" onclick="selectMode('referee')" id="mode-referee">
+        <div class="soon-overlay">
+          <div class="soon-icon">🔜</div>
+          <span class="soon-text">COMING SOON</span>
+        </div>
+        <div class="mode-icon-wrap">
+          <div class="mode-icon-bg cyan">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M12 6v6l4 2"/>
+            </svg>
+          </div>
+        </div>
+        <h3 class="mode-name">Referee Mode</h3>
+        <p class="mode-desc">AI-assisted decision making for LBW, no-balls, wides and other officiating tasks.</p>
+        <ul class="mode-features">
+          <li>✦ Automated decision support</li>
+          <li>✦ Ball tracking integration</li>
+          <li>✦ Real-time officiating tools</li>
+          <li>✦ Match data logging</li>
+        </ul>
+        <div class="mode-cta mode-cta-disabled">Coming Soon</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PAGE 4 — ACTIVITY SELECTION
+════════════════════════════════════ -->
+<section id="page-activity" class="page">
+  <div class="page-content">
+    <div class="page-header">
+      <h2 class="page-title">SELECT ACTIVITY</h2>
+      <p class="page-subtitle">What aspect of your game would you like to analyse today?</p>
+    </div>
+
+    <div class="activity-grid">
+
+      <div class="activity-card" onclick="selectActivity('batting')" id="act-batting">
+        <div class="card-glow-border"></div>
+        <div class="activity-icon-wrap">
+          <span class="activity-icon">🏏</span>
+        </div>
+        <h3 class="activity-name">BATTING</h3>
+        <p class="activity-desc">Analyse your batting technique across 11 different shot types using pose estimation and biomechanical scoring.</p>
+        <div class="activity-tags">
+          <span class="tag">Defensive</span>
+          <span class="tag">Driving</span>
+          <span class="tag">Horizontal Bat</span>
+        </div>
+        <div class="activity-cta">Select Batting →</div>
+      </div>
+
+      <div class="activity-card" onclick="selectActivity('bowling')" id="act-bowling">
+        <div class="card-glow-border"></div>
+        <div class="activity-icon-wrap">
+          <span class="activity-icon">🎯</span>
+        </div>
+        <h3 class="activity-name">BOWLING</h3>
+        <p class="activity-desc">Analyse your bowling action and ball trajectory with ML-powered pose scoring and red-ball detection.</p>
+        <div class="activity-tags">
+          <span class="tag">Action Scoring</span>
+          <span class="tag">Ball Tracking</span>
+          <span class="tag">Trajectory</span>
+        </div>
+        <div class="activity-cta">Select Bowling →</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PAGE 5 — BATTING SHOT SELECTION
+════════════════════════════════════ -->
+<section id="page-batting-shots" class="page">
+  <div class="page-content">
+    <div class="page-header">
+      <h2 class="page-title">SELECT YOUR SHOT</h2>
+      <p class="page-subtitle">Choose a batting shot to begin biomechanical analysis</p>
+    </div>
+
+    <div class="shots-grid">
+
+      <!-- Defensive Shots -->
+      <div class="shots-category-label">DEFENSIVE SHOTS</div>
+
+      <div class="shot-card" onclick="selectShot('backfoot_defense','Backfoot Defense')" id="shot-backfoot-def">
+        <div class="shot-icon">🛡️</div>
+        <div class="shot-info">
+          <h4 class="shot-name">Backfoot Defense</h4>
+          <p class="shot-desc">Weight back, high elbow, ball played under eyes</p>
+        </div>
+        <div class="shot-arrow">›</div>
+      </div>
+
+      <div class="shot-card" onclick="selectShot('forward_defense','Forward Defense')" id="shot-forward-def">
+        <div class="shot-icon">🛡️</div>
+        <div class="shot-info">
+          <h4 class="shot-name">Forward Defense</h4>
+          <p class="shot-desc">Front foot stride, straight bat, soft hands</p>
+        </div>
+        <div class="shot-arrow">›</div>
+      </div>
+
+      <!-- Driving Shots -->
+      <div class="shots-category-label">DRIVING SHOTS</div>
+
+      <div class="shot-card" onclick="selectShot('backfoot_drive','Backfoot Drive')" id="shot-bf-drive">
+        <div class="shot-icon">💥</div>
+        <div class="shot-info">
+          <h4 class="shot-name">Backfoot Drive</h4>
+          <p class="shot-desc">Weight back, punched off the back foot through covers</p>
+        </div>
+        <div class="shot-arrow">›</div>
+      </div>
+
+      <div class="shot-card" onclick="selectShot('cover_drive','Cover Drive')" id="shot-cover">
+        <div class="shot-icon">💥</div>
+        <div class="shot-info">
+          <h4 class="shot-name">Cover Drive</h4>
+          <p class="shot-desc">Elegant front-foot drive through the covers</p>
+        </div>
+        <div class="shot-arrow">›</div>
+      </div>
+
+      <div class="shot-card" onclick="selectShot('on_drive','On Drive')" id="shot-on">
+        <div class="shot-icon">💥</div>
+        <div class="shot-info">
+          <h4 class="shot-name">On Drive</h4>
+          <p class="shot-desc">Front-foot drive through mid-on region</p>
+        </div>
+        <div class="shot-arrow">›</div>
+      </div>
+
+      <div class="shot-card" onclick="selectShot('straight_drive','Straight Drive')" id="shot-straight">
+        <div class="shot-icon">💥</div>
+        <div class="shot-info">
+          <h4 class="shot-name">Straight Drive</h4>
+          <p class="shot-desc">Pure, straight bat drive back past the bowler</p>
+        </div>
+        <div class="shot-arrow">›</div>
+      </div>
+
+      <!-- Horizontal Bat Shots -->
+      <div class="shots-category-label">HORIZONTAL BAT SHOTS</div>
+
+      <div class="shot-card" onclick="selectShot('hook_shot','Hook Shot')" id="shot-hook">
+        <div class="shot-icon">⚡</div>
+        <div class="shot-info">
+          <h4 class="shot-name">Hook Shot</h4>
+          <p class="shot-desc">Aggressive horizontal swing at a short-pitched bouncer</p>
+        </div>
+        <div class="shot-arrow">›</div>
+      </div>
+
+      <div class="shot-card" onclick="selectShot('pull_shot','Pull Shot')" id="shot-pull">
+        <div class="shot-icon">⚡</div>
+        <div class="shot-info">
+          <h4 class="shot-name">Pull Shot</h4>
+          <p class="shot-desc">Backfoot pull through mid-wicket / square-leg</p>
+        </div>
+        <div class="shot-arrow">›</div>
+      </div>
+
+      <div class="shot-card" onclick="selectShot('square_cut','Square Cut')" id="shot-sq-cut">
+        <div class="shot-icon">⚡</div>
+        <div class="shot-info">
+          <h4 class="shot-name">Square Cut</h4>
+          <p class="shot-desc">Horizontal cut shot played square of the wicket</p>
+        </div>
+        <div class="shot-arrow">›</div>
+      </div>
+
+      <div class="shot-card" onclick="selectShot('sweep_shot','Sweep Shot')" id="shot-sweep">
+        <div class="shot-icon">⚡</div>
+        <div class="shot-info">
+          <h4 class="shot-name">Sweep Shot</h4>
+          <p class="shot-desc">Front-foot sweep against spin, front knee down</p>
+        </div>
+        <div class="shot-arrow">›</div>
+      </div>
+
+      <div class="shot-card" onclick="selectShot('upper_cut','Upper Cut')" id="shot-upper">
+        <div class="shot-icon">⚡</div>
+        <div class="shot-info">
+          <h4 class="shot-name">Upper Cut</h4>
+          <p class="shot-desc">Ramp/upper-cut over third man on the off side</p>
+        </div>
+        <div class="shot-arrow">›</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PAGE 6 — BOWLING
+════════════════════════════════════ -->
+<section id="page-bowling" class="page">
+  <div class="page-content">
+    <div class="page-header">
+      <h2 class="page-title">SELECT BOWLING TYPE</h2>
+      <p class="page-subtitle">Choose your bowling style for AI analysis</p>
+    </div>
+
+    <div class="bowling-grid">
+
+      <div class="bowling-card" onclick="selectBowling()" id="bowl-fast">
+        <div class="card-glow-border"></div>
+        <div class="bowling-badge">AVAILABLE</div>
+
+        <div class="bowling-hero-icon">
+          <span>🎯</span>
+        </div>
+
+        <h3 class="bowling-name">Fast Bowling</h3>
+        <p class="bowling-desc">
+          Upload a bowling video to analyse your action and ball trajectory. 
+          The system detects your pose, scores your delivery action using ML, 
+          and tracks the red ball through the air.
+        </p>
+
+        <div class="bowling-features">
+          <div class="bowl-feature">
+            <span class="bowl-feat-icon">🤸</span>
+            <span>Action &amp; pose scoring</span>
+          </div>
+          <div class="bowl-feature">
+            <span class="bowl-feat-icon">🎯</span>
+            <span>Red-ball trajectory tracking</span>
+          </div>
+          <div class="bowl-feature">
+            <span class="bowl-feat-icon">📊</span>
+            <span>Line, length, swing &amp; speed</span>
+          </div>
+          <div class="bowl-feature">
+            <span class="bowl-feat-icon">🖼️</span>
+            <span>Trajectory image saved</span>
+          </div>
+        </div>
+
+        <div class="bowling-instructions">
+          <p>
+            ⎵ <strong>Press SPACE</strong> in the OpenCV window to record a delivery for action scoring.
+            Ball tracking runs continuously. Results appear here when you close the window.
+          </p>
+        </div>
+
+        <button class="btn-primary btn-bowling-go">
+          <span>Upload Bowling Video</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+          </svg>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PAGE 7 — RUNNING / WAITING
+════════════════════════════════════ -->
+<section id="page-running" class="page">
+  <div class="page-content page-content-running">
+
+    <div class="running-header">
+      <div class="running-spinner">
+        <div class="spinner-ring"></div>
+        <div class="spinner-ring ring-delay"></div>
+        <span class="spinner-icon">🏏</span>
+      </div>
+      <h2 class="running-title" id="running-title">ANALYSIS RUNNING</h2>
+      <p class="running-subtitle">Please complete the analysis in the OpenCV window on your desktop</p>
+    </div>
+
+    <div class="terminal-wrap">
+      <div class="terminal-header">
+        <div class="term-dots">
+          <span class="dot dot-red"></span>
+          <span class="dot dot-yellow"></span>
+          <span class="dot dot-green"></span>
+        </div>
+        <span class="term-title">ANALYSIS OUTPUT</span>
+      </div>
+      <div id="terminal-output" class="terminal-output"></div>
+    </div>
+
+    <div class="running-notice">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
+      </svg>
+      <span>Results will appear automatically once the analysis completes</span>
+    </div>
+
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PAGE 8 — RESULTS
+════════════════════════════════════ -->
+<section id="page-results" class="page">
+  <div class="page-content">
+
+    <div id="results-container" class="results-container">
+      <!-- Dynamically rendered by JavaScript -->
+    </div>
+
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     INPUT MODAL (overlay)
+════════════════════════════════════ -->
+<div id="modal-overlay" class="modal-overlay">
+  <div class="modal-box">
+
+    <div class="modal-header">
+      <h3 class="modal-title" id="modal-shot-name">Shot Analysis</h3>
+      <button class="modal-close" onclick="closeInputModal()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <p class="modal-subtitle">Choose how you want to provide video input</p>
+
+    <div id="modal-bowling-note" class="modal-bowling-note" style="display:none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffd700" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
+      </svg>
+      Bowling analysis requires a video upload. Press SPACE in the OpenCV window to record a delivery.
+    </div>
+
+    <div class="modal-options">
+
+      <!-- Webcam Option -->
+      <div class="input-option" id="modal-webcam-btn" onclick="chooseWebcam()">
+        <div class="option-icon">📹</div>
+        <h4 class="option-title">Use Webcam</h4>
+        <p class="option-desc">
+          Live camera feed. Show 👍 thumbs-up to start, then play your shot.
+          The OpenCV window will open on your desktop.
+        </p>
+        <div class="option-tag">Real-time</div>
+      </div>
+
+      <!-- Video Upload Option -->
+      <div class="input-option" onclick="triggerFileInput()">
+        <div class="option-icon">📤</div>
+        <h4 class="option-title">Upload Video</h4>
+        <p class="option-desc">
+          Upload a pre-recorded cricket video. Analysis starts automatically.
+        </p>
+        <div class="option-tag">Video File</div>
+      </div>
+
+    </div>
+
+    <!-- Upload Zone -->
+    <div id="upload-zone" class="upload-zone" onclick="triggerFileInput()" style="display:none">
+      <div class="upload-icon">☁️</div>
+      <p class="upload-text">Drag &amp; drop your video here</p>
+      <p class="upload-sub">or click to browse</p>
+      <p class="upload-formats">MP4, AVI, MOV, MKV supported</p>
+    </div>
+
+    <!-- Video Preview -->
+    <div id="upload-preview" class="upload-preview" style="display:none">
+      <div class="preview-header">
+        <span class="preview-filename" id="upload-filename">video.mp4</span>
+        <button class="preview-change" onclick="resetUploadZone()">Change</button>
+      </div>
+      <video id="video-preview" class="video-preview-player" controls></video>
+
+      <!-- Sleek Glassmorphism Progress Bar -->
+      <div id="upload-progress-wrap" class="upload-progress-wrap" style="display:none; margin: 15px 0; width: 100%;">
+        <div class="progress-bar-container" style="background: rgba(255,255,255,0.08); border-radius: 10px; height: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1);">
+          <div id="upload-progress-bar" class="upload-progress-fill" style="width:0%; height:100%; background: linear-gradient(90deg, #00ff88, #00d4ff); transition: width 0.1s ease; box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);"></div>
+        </div>
+        <div id="upload-progress-text" class="upload-progress-text" style="color: #00d4ff; font-family: 'Orbitron', sans-serif; font-size: 0.85rem; text-align: center; margin-top: 8px; font-weight: 600; text-shadow: 0 0 5px rgba(0, 212, 255, 0.3);">Uploading: 0%</div>
+      </div>
+
+      <button id="start-video-btn" class="btn-primary btn-start-analysis" onclick="uploadAndStart()" style="display:none">
+        <span>▶ Start Analysis</span>
+      </button>
+    </div>
+
+    <input type="file" id="file-input" accept="video/*" style="display:none" onchange="onFileSelected(this)" />
+
+  </div>
+</div>
+
+<!-- ── Toast Notification ── -->
+<div id="toast" class="toast"></div>
+
+<script src="/static/js/app.js"></script>
+
+<!-- Patch: show upload zone when upload option is clicked (not just webcam) -->
+<script>
+  // Show upload zone when clicking the upload option card
+  document.addEventListener('DOMContentLoaded', () => {
+    const uploadOption = document.querySelectorAll('.input-option')[1];
+    if (uploadOption) {
+      uploadOption.onclick = () => {
+        document.getElementById('upload-zone').style.display = 'flex';
+        document.getElementById('file-input').click();
+      };
+    }
+  });
+</script>
+
+</body>
+</html>
