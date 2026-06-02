@@ -31,4 +31,8 @@ web/uploads/
 **/Frame/
 **/Frame_b/
 *.zip
-*.pt
+*.pt
+
+# Sensitive environment variables and databases
+.env
+web/*.db

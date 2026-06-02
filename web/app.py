@@ -15,13 +15,22 @@ import time
 import subprocess
 from pathlib import Path
 
-from flask import Flask, render_template, request, jsonify, Response, send_file
+from flask import Flask, render_template, request, jsonify, Response, send_file, session
+import shutil
+
+import db
+import llm
+import pdf_gen
 
 # ─────────────────────────────────────────────
 #  App & Paths
 # ─────────────────────────────────────────────
 app = Flask(__name__)
+app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'ai-sports-assistant-secret-key-9284')
 app.config['MAX_CONTENT_LENGTH'] = 500 * 1024 * 1024  # 500 MB
+
+# Initialize database
+db.init_db()
 
 WEB_DIR    = Path(__file__).parent
 BASE_DIR   = WEB_DIR.parent                            # sports-assistant/
@@ -304,6 +313,7 @@ def analyze_batting():
     if not script_path or not script_path.exists():
         return jsonify({'error': f'Script not found for shot: {shot}'}), 404
 
+    user_id = session.get('user_id')
     session_id = str(uuid.uuid4())
     sessions[session_id] = {
         'status':  'running',
@@ -332,13 +342,36 @@ def analyze_batting():
         except Exception as e:
             sessions[session_id]['output'].append(f'[Error] {e}')
         finally:
+            results = parse_batting_results(sessions[session_id]['output'])
+            
+            # Integrate LLM feedback
+            if results.get('shot_played') and results.get('scores'):
+                llm_feedback = llm.generate_coaching_feedback('batting', shot, results['scores'])
+                if llm_feedback:
+                    results['feedback'] = llm_feedback
+
+            # Save report to DB if user is logged in
+            if user_id:
+                try:
+                    report_id = db.save_report(
+                        user_id=user_id,
+                        analysis_type='batting',
+                        sub_type=shot,
+                        scores=results.get('scores', {}),
+                        total_score=results.get('total', {}).get('value', 0),
+                        max_score=results.get('total', {}).get('max', 40),
+                        feedback=results.get('feedback', [])
+                    )
+                    results['report_id'] = report_id
+                except Exception as db_err:
+                    print(f"Error saving batting report: {db_err}")
+
+            sessions[session_id]['results'] = results
             sessions[session_id]['status']  = 'done'
-            sessions[session_id]['results'] = parse_batting_results(
-                sessions[session_id]['output']
-            )
 
     threading.Thread(target=run, daemon=True).start()
     return jsonify({'session_id': session_id})
+
 
 
 @app.route('/api/analyze/bowling', methods=['POST'])
@@ -353,6 +386,7 @@ def analyze_bowling():
     if not video_path or not os.path.exists(video_path):
         return jsonify({'error': 'Video file not found on server'}), 400
 
+    user_id = session.get('user_id')
     session_id = str(uuid.uuid4())
     sessions[session_id] = {
         'status':  'running',
@@ -379,10 +413,44 @@ def analyze_bowling():
         except Exception as e:
             sessions[session_id]['output'].append(f'[Error] {e}')
         finally:
+            results = parse_bowling_results(sessions[session_id]['output'])
+            
+            # Integrate LLM feedback
+            if results.get('delivery') or results.get('action'):
+                llm_feedback = llm.generate_coaching_feedback('bowling', 'fast_bowling', results)
+                if llm_feedback:
+                    results['feedback'] = llm_feedback
+
+            # Handle copying the bowling trajectory image
+            traj_filename = None
+            if user_id and BOWLING_IMAGE.exists():
+                traj_filename = f"trajectory_{uuid.uuid4()}.png"
+                try:
+                    shutil.copy(str(BOWLING_IMAGE), str(UPLOAD_DIR / traj_filename))
+                except Exception as img_err:
+                    print(f"Error copying bowling image: {img_err}")
+                    traj_filename = None
+
+            # Save report to DB if user is logged in
+            if user_id:
+                try:
+                    report_id = db.save_report(
+                        user_id=user_id,
+                        analysis_type='bowling',
+                        sub_type='fast_bowling',
+                        scores=results,
+                        total_score=results.get('overall', {}).get('value', 0),
+                        max_score=results.get('overall', {}).get('max', 50),
+                        feedback=results.get('feedback', []),
+                        trajectory_image=traj_filename
+                    )
+                    results['report_id'] = report_id
+                    results['trajectory_image'] = traj_filename
+                except Exception as db_err:
+                    print(f"Error saving bowling report: {db_err}")
+
+            sessions[session_id]['results'] = results
             sessions[session_id]['status']  = 'done'
-            sessions[session_id]['results'] = parse_bowling_results(
-                sessions[session_id]['output']
-            )
 
     threading.Thread(target=run, daemon=True).start()
     return jsonify({'session_id': session_id})
@@ -440,6 +508,12 @@ def bowling_image():
     return jsonify({'error': 'Tracked bowl image not found'}), 404
 
 
+@app.route('/uploads/<path:filename>')
+def serve_upload(filename):
+    from flask import send_from_directory
+    return send_from_directory(str(UPLOAD_DIR), filename)
+
+
 # ─────────────────────────────────────────────
 #  Global Error Handler
 # ─────────────────────────────────────────────
@@ -453,6 +527,108 @@ def handle_exception(e):
     import traceback
     app.logger.error(f"Unhandled exception: {e}\n{traceback.format_exc()}")
     return jsonify({'error': f"Internal Server Error: {str(e)}"}), 500
+
+
+# ─────────────────────────────────────────────
+#  Authentication Routes
+# ─────────────────────────────────────────────
+@app.route('/api/auth/register', methods=['POST'])
+def register():
+    data = request.get_json(force=True, silent=True) or {}
+    username = data.get('username', '').strip()
+    password = data.get('password', '')
+    
+    if not username or not password:
+        return jsonify({'error': 'Username and password are required'}), 400
+        
+    user_id = db.register_user(username, password)
+    if user_id is None:
+        return jsonify({'error': 'Username already exists'}), 409
+        
+    session['user_id'] = user_id
+    session['username'] = username
+    return jsonify({'message': 'User registered successfully', 'user': {'id': user_id, 'username': username}})
+
+@app.route('/api/auth/login', methods=['POST'])
+def login():
+    data = request.get_json(force=True, silent=True) or {}
+    username = data.get('username', '').strip()
+    password = data.get('password', '')
+    
+    if not username or not password:
+        return jsonify({'error': 'Username and password are required'}), 400
+        
+    user = db.check_user(username, password)
+    if not user:
+        return jsonify({'error': 'Invalid username or password'}), 401
+        
+    session['user_id'] = user['id']
+    session['username'] = user['username']
+    return jsonify({'message': 'Logged in successfully', 'user': user})
+
+@app.route('/api/auth/logout', methods=['POST'])
+def logout():
+    session.pop('user_id', None)
+    session.pop('username', None)
+    return jsonify({'message': 'Logged out successfully'})
+
+@app.route('/api/auth/session', methods=['GET'])
+def get_session():
+    user_id = session.get('user_id')
+    username = session.get('username')
+    if user_id:
+        return jsonify({'logged_in': True, 'user': {'id': user_id, 'username': username}})
+    return jsonify({'logged_in': False})
+
+# ─────────────────────────────────────────────
+#  Reports Routes
+# ─────────────────────────────────────────────
+@app.route('/api/reports', methods=['GET'])
+def get_reports():
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Unauthorized'}), 401
+    reports = db.get_user_reports(user_id)
+    return jsonify({'reports': reports})
+
+@app.route('/api/reports/<int:report_id>', methods=['GET'])
+def get_report_detail(report_id):
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Unauthorized'}), 401
+    report = db.get_report(report_id)
+    if not report:
+        return jsonify({'error': 'Report not found'}), 404
+    if report['user_id'] != user_id:
+        return jsonify({'error': 'Forbidden'}), 403
+    return jsonify(report)
+
+@app.route('/api/reports/<int:report_id>/pdf', methods=['GET'])
+def download_pdf(report_id):
+    user_id = session.get('user_id')
+    report = db.get_report(report_id)
+    if not report:
+        return jsonify({'error': 'Report not found'}), 404
+        
+    if not user_id or report['user_id'] != user_id:
+        return jsonify({'error': 'Forbidden to view other athletes\' reports'}), 403
+        
+    username = session.get('username', 'Athlete')
+    pdf_filename = f"report_{report_id}.pdf"
+    pdf_path = UPLOAD_DIR / pdf_filename
+    
+    try:
+        pdf_gen.generate_report_pdf(report, username, str(pdf_path))
+        return send_file(
+            str(pdf_path),
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name=f"AI_Sports_Assistant_Report_{report_id}.pdf"
+        )
+    except Exception as e:
+        import traceback
+        print(f"Error generating PDF: {e}\n{traceback.format_exc()}")
+        return jsonify({'error': f"Failed to generate PDF: {str(e)}"}), 500
 
 
 # ─────────────────────────────────────────────

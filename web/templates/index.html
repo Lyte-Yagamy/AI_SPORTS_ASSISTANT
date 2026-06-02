@@ -16,7 +16,7 @@
 <canvas id="particles-canvas"></canvas>
 
 <!-- ── Navigation Breadcrumb ── -->
-<nav id="breadcrumb-nav" class="breadcrumb-nav" style="display:none">
+<nav id="breadcrumb-nav" class="breadcrumb-nav">
   <button id="back-btn" class="back-btn" onclick="goBack()">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
       <path d="M19 12H5M12 19l-7-7 7-7"/>
@@ -24,7 +24,8 @@
     Back
   </button>
   <div id="breadcrumb-trail" class="breadcrumb-trail"></div>
-  <div class="brand-tag">🏏 AI SPORTS ASSISTANT</div>
+  <div class="brand-tag" style="margin-right: 15px;">🏏 AI SPORTS ASSISTANT</div>
+  <div class="auth-nav-section" id="auth-nav-section"></div>
 </nav>
 
 <!-- ════════════════════════════════════
@@ -503,6 +504,103 @@
 
     <div id="results-container" class="results-container">
       <!-- Dynamically rendered by JavaScript -->
+    </div>
+
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PAGE 9 — AUTHENTICATION (LOGIN / SIGN UP)
+════════════════════════════════════ -->
+<section id="page-auth" class="page">
+  <div class="page-content" style="max-width: 480px;">
+    <div class="glass-card auth-card" style="padding: 40px;">
+      
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">LOGIN</button>
+        <button class="auth-tab" id="tab-register" onclick="switchAuthTab('register')">SIGN UP</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="form-login" onsubmit="handleLoginSubmit(event)" style="display: block;">
+        <h3 class="auth-title">Welcome Back</h3>
+        <p class="auth-subtitle">Login to track metrics, save reports, and download PDFs</p>
+
+        <div class="form-group">
+          <label for="login-username">Username</label>
+          <input type="text" id="login-username" required placeholder="Enter username" />
+        </div>
+
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" required placeholder="Enter password" autocomplete="current-password" />
+        </div>
+
+        <button type="submit" class="btn-cta" style="width: 100%; margin-top: 15px; justify-content: center; padding: 14px 0;">
+          <span>Login</span>
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="form-register" onsubmit="handleRegisterSubmit(event)" style="display: none;">
+        <h3 class="auth-title">Create Account</h3>
+        <p class="auth-subtitle">Register to unlock historical coaching logs</p>
+
+        <div class="form-group">
+          <label for="reg-username">Username</label>
+          <input type="text" id="reg-username" required placeholder="Choose a username" />
+        </div>
+
+        <div class="form-group">
+          <label for="reg-password">Password</label>
+          <input type="password" id="reg-password" required placeholder="Create password" autocomplete="new-password" />
+        </div>
+
+        <div class="form-group">
+          <label for="reg-password-confirm">Confirm Password</label>
+          <input type="password" id="reg-password-confirm" required placeholder="Confirm password" autocomplete="new-password" />
+        </div>
+
+        <button type="submit" class="btn-cta" style="width: 100%; margin-top: 15px; justify-content: center; padding: 14px 0;">
+          <span>Sign Up</span>
+        </button>
+      </form>
+
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PAGE 10 — REPORTS HISTORY DASHBOARD
+════════════════════════════════════ -->
+<section id="page-reports" class="page">
+  <div class="page-content" style="max-width: 1000px;">
+    
+    <div class="page-header" style="text-align: left; margin-bottom: 40px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+      <div>
+        <h2 class="page-title" style="text-align: left;">ATHLETE REPORTS</h2>
+        <p class="page-subtitle" style="margin: 0; text-align: left;">Track your performance improvements across training sessions</p>
+      </div>
+      <button class="btn-cta" onclick="showPage('page-sports')" style="padding: 12px 28px; box-shadow: none;">
+        <span>🏏 Start Training</span>
+      </button>
+    </div>
+
+    <div class="reports-dashboard-wrap">
+      <!-- Empty State -->
+      <div id="reports-empty-state" class="glass-card" style="padding: 60px 40px; text-align: center; display: none;">
+        <span style="font-size: 50px; display: block; margin-bottom: 20px; filter: drop-shadow(0 0 15px rgba(0,212,255,0.4));">📊</span>
+        <h3 style="font-family: var(--font-head); letter-spacing: 2px; color: var(--text-primary);">No Saved Reports</h3>
+        <p style="color: var(--text-sec); margin-top: 10px; font-size: 14.5px; max-width: 400px; margin-left: auto; margin-right: auto;">You haven't completed any sessions yet, or your past runs were as a guest. Start a batting or bowling analysis now!</p>
+        <button class="btn-cta" onclick="showPage('page-sports')" style="margin-top: 30px; padding: 12px 36px;">
+          <span>Get Started</span>
+        </button>
+      </div>
+
+      <!-- Grid of Report Cards -->
+      <div id="reports-grid" class="reports-grid">
+        <!-- Filled dynamically by app.js -->
+      </div>
     </div>
 
   </div>

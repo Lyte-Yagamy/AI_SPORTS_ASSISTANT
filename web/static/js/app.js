@@ -17,6 +17,7 @@ const State = {
   sessionId:        null,
   analysisType:     null,    // 'batting' | 'bowling'
   isBowling:        false,
+  user:             null,    // Logged-in user info: { id, username }
 };
 
 const navStack = [];
@@ -38,6 +39,11 @@ function showPage(pageId, pushHistory = true) {
   next.style.animation = 'none';
   next.offsetHeight;    // reflow
   next.style.animation = 'pageIn 0.45s cubic-bezier(0.4, 0, 0.2, 1) forwards';
+
+  // Specific triggers when loading pages
+  if (pageId === 'page-reports') {
+    loadReportsDashboard();
+  }
 
   updateBreadcrumb(pageId);
   window.scrollTo(0, 0);
@@ -62,6 +68,8 @@ const breadcrumbMap = {
   'page-bowling':       ['Home', 'Cricket', 'Training', 'Bowling'],
   'page-running':       ['Home', 'Cricket', 'Training', 'Analysis'],
   'page-results':       ['Home', 'Cricket', 'Training', 'Results'],
+  'page-auth':          ['Home', 'Authentication'],
+  'page-reports':       ['Home', 'Athlete Reports'],
 };
 
 function updateBreadcrumb(pageId) {
@@ -527,8 +535,19 @@ function renderBattingResults(r) {
     ` : ''}
 
     <div class="results-actions">
-      <button class="btn-primary" onclick="analyzeAgain()">🔄 Analyze Another Shot</button>
-      <button class="btn-secondary" onclick="showPage('page-welcome')">🏠 Go Home</button>
+      ${r.report_id ? `
+      <a href="/api/reports/${r.report_id}/pdf" class="btn-cta" style="padding: 14px 28px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-family: var(--font-head); font-size: 11px; letter-spacing: 2.5px; color: #000; box-shadow: 0 0 25px rgba(0,212,255,0.3); border-radius:50px; background: linear-gradient(135deg, var(--cyan) 0%, #a78bfa 100%);" target="_blank">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+        </svg>
+        DOWNLOAD PDF REPORT
+      </a>` : ''}
+
+      ${State.user ? `
+      <button class="btn-primary" onclick="showPage('page-reports')" style="border-radius: 50px; padding: 14px 28px; font-family: var(--font-head); font-size: 11px; letter-spacing: 2px;">📋 MY DASHBOARD</button>` : ''}
+
+      <button class="btn-secondary" onclick="analyzeAgain()" style="border-radius: 50px; padding: 14px 28px; font-family: var(--font-head); font-size: 11px; letter-spacing: 2px;">🔄 ANALYZE AGAIN</button>
+      <button class="btn-secondary" onclick="showPage('page-welcome')" style="border-radius: 50px; padding: 14px 28px; font-family: var(--font-head); font-size: 11px; letter-spacing: 2px;">🏠 GO HOME</button>
     </div>`;
 
   // Animate with short timeout to prevent race conditions during CSS transitions
@@ -614,15 +633,26 @@ function renderBowlingResults(r) {
     <div class="traj-section">
       <h3 class="section-title">🎯 Ball Trajectory</h3>
       <div class="traj-image-box">
-        <img id="traj-img" src="/api/bowling-image?t=${Date.now()}" 
+        <img id="traj-img" src="${r.trajectory_image ? `/uploads/${r.trajectory_image}` : `/api/bowling-image?t=${Date.now()}`}" 
              alt="Ball trajectory" 
              onerror="this.parentElement.innerHTML='<p class=traj-no-img>Trajectory image not available.</p>'" />
       </div>
     </div>
 
     <div class="results-actions">
-      <button class="btn-primary" onclick="analyzeBowlingAgain()">🔄 Analyze Another Delivery</button>
-      <button class="btn-secondary" onclick="showPage(\'page-welcome\')">🏠 Go Home</button>
+      ${r.report_id ? `
+      <a href="/api/reports/${r.report_id}/pdf" class="btn-cta" style="padding: 14px 28px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-family: var(--font-head); font-size: 11px; letter-spacing: 2.5px; color: #000; box-shadow: 0 0 25px rgba(0,212,255,0.3); border-radius:50px; background: linear-gradient(135deg, var(--cyan) 0%, #a78bfa 100%);" target="_blank">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+        </svg>
+        DOWNLOAD PDF REPORT
+      </a>` : ''}
+
+      ${State.user ? `
+      <button class="btn-primary" onclick="showPage('page-reports')" style="border-radius: 50px; padding: 14px 28px; font-family: var(--font-head); font-size: 11px; letter-spacing: 2px;">📋 MY DASHBOARD</button>` : ''}
+
+      <button class="btn-secondary" onclick="analyzeBowlingAgain()" style="border-radius: 50px; padding: 14px 28px; font-family: var(--font-head); font-size: 11px; letter-spacing: 2px;">🔄 ANALYZE AGAIN</button>
+      <button class="btn-secondary" onclick="showPage('page-welcome')" style="border-radius: 50px; padding: 14px 28px; font-family: var(--font-head); font-size: 11px; letter-spacing: 2px;">🏠 GO HOME</button>
     </div>`;
 
   // Animate with short timeout to prevent race conditions during CSS transitions
@@ -815,6 +845,7 @@ function initParticles() {
 // ─────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   initParticles();
+  checkSession(); // Check user session on app start
 
   // Keyboard: Escape closes modal
   document.addEventListener('keydown', e => {
@@ -842,3 +873,269 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
+
+// ─────────────────────────────────────────────
+//  Authentication Logic
+// ─────────────────────────────────────────────
+async function checkSession() {
+  try {
+    const res = await fetch('/api/auth/session');
+    const data = await res.json();
+    if (data.logged_in) {
+      State.user = data.user;
+    } else {
+      State.user = null;
+    }
+  } catch (err) {
+    console.error('Session check failed:', err);
+    State.user = null;
+  }
+  renderAuthNav();
+}
+
+function renderAuthNav() {
+  const container = document.getElementById('auth-nav-section');
+  if (!container) return;
+  
+  if (State.user) {
+    container.innerHTML = `
+      <span class="auth-user-name" style="margin-right: 4px;">👤 ${State.user.username}</span>
+      <button class="btn-auth-nav" onclick="showPage('page-reports')">📋 My Reports</button>
+      <button class="btn-auth-nav" onclick="handleLogout()">Logout</button>
+    `;
+  } else {
+    container.innerHTML = `
+      <button class="btn-auth-nav" onclick="showAuthPage()">Login / Sign Up</button>
+    `;
+  }
+}
+
+function showAuthPage() {
+  switchAuthTab('login');
+  showPage('page-auth');
+}
+
+function switchAuthTab(mode) {
+  const loginTab = document.getElementById('tab-login');
+  const regTab = document.getElementById('tab-register');
+  const loginForm = document.getElementById('form-login');
+  const regForm = document.getElementById('form-register');
+  
+  if (mode === 'login') {
+    loginTab.classList.add('active');
+    regTab.classList.remove('active');
+    loginForm.style.display = 'block';
+    regForm.style.display = 'none';
+  } else {
+    loginTab.classList.remove('active');
+    regTab.classList.add('active');
+    loginForm.style.display = 'none';
+    regForm.style.display = 'block';
+  }
+}
+
+async function handleLoginSubmit(event) {
+  event.preventDefault();
+  const usernameInput = document.getElementById('login-username');
+  const passwordInput = document.getElementById('login-password');
+  
+  const username = usernameInput.value;
+  const password = passwordInput.value;
+  
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    
+    const data = await res.json();
+    if (res.ok) {
+      State.user = data.user;
+      renderAuthNav();
+      showToast('Logged in successfully!', 'success');
+      showPage('page-sports');
+      
+      usernameInput.value = '';
+      passwordInput.value = '';
+    } else {
+      showToast(data.error || 'Login failed', 'error');
+    }
+  } catch (err) {
+    showToast('Network error during login', 'error');
+  }
+}
+
+async function handleRegisterSubmit(event) {
+  event.preventDefault();
+  const usernameInput = document.getElementById('reg-username');
+  const passwordInput = document.getElementById('reg-password');
+  const confirmInput = document.getElementById('reg-password-confirm');
+  
+  const username = usernameInput.value.trim();
+  const password = passwordInput.value;
+  const confirm = confirmInput.value;
+  
+  if (password !== confirm) {
+    showToast('Passwords do not match', 'error');
+    return;
+  }
+  
+  try {
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    
+    const data = await res.json();
+    if (res.ok) {
+      State.user = data.user;
+      renderAuthNav();
+      showToast('Registration successful! Logged in.', 'success');
+      showPage('page-sports');
+      
+      usernameInput.value = '';
+      passwordInput.value = '';
+      confirmInput.value = '';
+    } else {
+      showToast(data.error || 'Registration failed', 'error');
+    }
+  } catch (err) {
+    showToast('Network error during registration', 'error');
+  }
+}
+
+async function handleLogout() {
+  try {
+    const res = await fetch('/api/auth/logout', { method: 'POST' });
+    if (res.ok) {
+      State.user = null;
+      renderAuthNav();
+      showToast('Logged out successfully', 'info');
+      showPage('page-welcome');
+    } else {
+      showToast('Logout failed', 'error');
+    }
+  } catch (err) {
+    showToast('Network error during logout', 'error');
+  }
+}
+
+// ─────────────────────────────────────────────
+//  Reports Dashboard Logic
+// ─────────────────────────────────────────────
+async function loadReportsDashboard() {
+  if (!State.user) {
+    showToast('Please log in to view reports', 'error');
+    showAuthPage();
+    return;
+  }
+  
+  const grid = document.getElementById('reports-grid');
+  const empty = document.getElementById('reports-empty-state');
+  grid.innerHTML = '<p class="no-results">Loading reports...</p>';
+  empty.style.display = 'none';
+  
+  try {
+    const res = await fetch('/api/reports');
+    if (!res.ok) {
+      if (res.status === 401) {
+        State.user = null;
+        renderAuthNav();
+        showAuthPage();
+        return;
+      }
+      throw new Error('Failed to load reports');
+    }
+    
+    const data = await res.json();
+    if (!data.reports || data.reports.length === 0) {
+      grid.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+    
+    empty.style.display = 'none';
+    const cards = data.reports.map(r => {
+      // Parse sqlite timestamp (e.g. 2026-06-02 04:02:31)
+      // Standardize to UTC for consistent display
+      const t = r.created_at.replace(' ', 'T') + 'Z';
+      const date = new Date(t);
+      const dateStr = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + ' ' + 
+                      date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+                      
+      const isBatting = r.analysis_type === 'batting';
+      const typeLabel = isBatting ? '🏏 BATTING' : '🎯 BOWLING';
+      const subTypeLabel = r.sub_type.replace('_', ' ').toUpperCase();
+      
+      const scoreVal = r.total_score || 0;
+      const maxVal = r.max_score || (isBatting ? 40 : 50);
+      const pct = ((scoreVal / maxVal) * 100).toFixed(1);
+      const grade = letterGrade(parseFloat(pct));
+      
+      return `
+        <div class="report-item-card">
+          <div class="report-item-header">
+            <span class="report-item-tag ${isBatting ? 'tag-batting' : 'tag-bowling'}">${typeLabel}</span>
+            <span class="report-item-date">${dateStr}</span>
+          </div>
+          <h4 class="report-item-title">${subTypeLabel}</h4>
+          <div class="report-item-score-row">
+            <div class="report-item-score">
+              ${scoreVal.toFixed(1)} <span>/ ${maxVal.toFixed(1)}</span>
+              <div style="font-size: 11px; color: var(--text-dim); font-family: var(--font-body); margin-top: 4px; font-weight: 500; letter-spacing: 0.5px;">${pct}% ACCURACY</div>
+            </div>
+            <div class="grade-badge grade-${grade.replace('+', 'p')}" style="font-size: 15px; padding: 4px 10px; margin: 0; min-width: 44px; height: fit-content;">${grade}</div>
+          </div>
+          <div class="report-item-actions">
+            <button class="btn-primary" onclick="viewReportDetails(${r.id})" style="border-radius: var(--radius-sm); padding: 8px 12px; font-size: 11px; font-weight: 600; letter-spacing: 1px;">VIEW DETAILS</button>
+            <a href="/api/reports/${r.id}/pdf" class="btn-cta" style="border-radius: var(--radius-sm); padding: 8px 12px; font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; color: #000; background: linear-gradient(135deg, var(--cyan) 0%, #a78bfa 100%);" target="_blank">PDF</a>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    grid.innerHTML = cards;
+  } catch (err) {
+    grid.innerHTML = `<p class="no-results" style="color:var(--red);">⚠️ Error loading dashboard: ${err.message}</p>`;
+  }
+}
+
+async function viewReportDetails(reportId) {
+  try {
+    showToast('Loading report details...', 'info');
+    const res = await fetch(`/api/reports/${reportId}`);
+    if (!res.ok) throw new Error('Could not fetch report details');
+    
+    const report = await res.json();
+    
+    // Set active states
+    State.currentSport = 'cricket';
+    State.analysisType = report.analysis_type;
+    State.isBowling = report.analysis_type === 'bowling';
+    
+    if (report.analysis_type === 'batting') {
+      State.currentShot = report.sub_type;
+      const mockResults = {
+        shot_played: true,
+        scores: report.scores,
+        total: { value: report.total_score, max: report.max_score },
+        feedback: report.feedback,
+        report_id: report.id
+      };
+      showResults(mockResults, 'batting');
+    } else {
+      const mockResults = {
+        ...report.scores,
+        feedback: report.feedback,
+        report_id: report.id,
+        trajectory_image: report.trajectory_image
+      };
+      showResults(mockResults, 'bowling');
+    }
+  } catch (err) {
+    showToast(`Error: ${err.message}`, 'error');
+  }
+}
+
