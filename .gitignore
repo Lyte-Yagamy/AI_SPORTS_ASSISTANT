@@ -1,5 +1,6 @@
 # Virtual environments
-venv/
+venv/*
+!venv/main/
 .venv/
 env/
 ENV/
@@ -24,4 +25,10 @@ tree.txt
 *.mov
 *.flv
 *.webm
-web/uploads/
+web/uploads/
+
+# CV / Model files and generated frames
+**/Frame/
+**/Frame_b/
+*.zip
+*.pt
